@@ -1,6 +1,6 @@
 # Oliver Agents
 
-O Oliver organiza o trabalho na CLI que você já usa. Ele planeja a tarefa, chama os especialistas escolhidos e confere os resultados. Veja um exemplo no [mapa do Oliver](Oliver.canvas). Para abri-lo, copie o arquivo para um cofre do Obsidian.
+O Oliver organiza o trabalho na CLI que você já usa. Ele planeja a tarefa, chama os especialistas necessários e confere os resultados. Veja um exemplo no [mapa do Oliver](Oliver.canvas). Para abri-lo, copie o arquivo para um cofre do Obsidian.
 
 ## Instale com um comando
 
@@ -10,11 +10,11 @@ Na pasta do instalador `oliver.mjs`, execute no PowerShell ou CMD
 node oliver.mjs
 ```
 
-Escolha **Codex**, **OpenCode 2** ou **Claude Code**. Pressione Enter para manter as opções sugeridas ou digite os números separados por vírgulas. Revise o resumo e confirme. O Oliver vira o agente padrão para os projetos desse usuário na CLI escolhida. Abra uma nova sessão na CLI e descreva sua tarefa.
+Escolha **Codex**, **OpenCode 2** ou **Claude Code**. O Oliver instala automaticamente os dez especialistas. Para escolher as integrações opcionais, pressione Enter para manter a sugestão ou digite os números separados por vírgulas. Revise o resumo e confirme. O Oliver vira o agente padrão para os projetos desse usuário na CLI escolhida. Abra uma nova sessão na CLI e descreva sua tarefa.
 
 Tenha Node.js 22.20 ou superior com npm e npx, acesso à rede e a CLI autenticada. O instalador usa Graphify. Se ele ainda não estiver disponível, tenha uv, pipx ou Python com pip. O download de skills pode exigir Git. Para usar o arquivo deste repositório depois do build, execute `node dist/oliver.mjs`.
 
-Se recebeu o pacote local, o mesmo menu abre com `npx --yes --package=./oliver-agents-0.2.0.tgz oliver`. A distribuição é local. O comando não precisa de uma publicação do Oliver no npm.
+Se recebeu o pacote local, o mesmo menu abre com `npx --yes --package=./oliver-agents-0.2.1.tgz oliver`. A distribuição é local. O comando não precisa de uma publicação do Oliver no npm.
 
 ### Primeiro acesso
 
@@ -28,7 +28,6 @@ A pasta `~` é a sua pasta de usuário. Edite `~/.oliver/<cli>/config.json`, sub
 
 | Campo | Como funciona |
 | --- | --- |
-| `agents` | Lista de especialistas. Mantenha `planner`. O Oliver sempre coordena. |
 | `context7`, `ponytail`, `playwright` | Use `true` para ativar ou `false` para dispensar a integração. |
 | `frontendSkill` | Nome de uma skill de interface já instalada. Use `""` para remover a seleção. |
 | `permissions` | `routine` permite ações rotineiras no escopo. `ask` pede confirmação também nessas ações. |
@@ -37,7 +36,7 @@ A pasta `~` é a sua pasta de usuário. Edite `~/.oliver/<cli>/config.json`, sub
 
 As regras de Git, testes e permissões orientam os agentes. A CLI e a organização mantêm seus próprios controles. Autenticação, conexões sensíveis e ações invasivas exigem aprovação. Para cada bug, o especialista deve reproduzir a falha em um teste, corrigir, repetir o teste e a suíte e manter a regressão no projeto.
 
-Depois de mudar agentes, integrações ou vínculos fixos, repita `node oliver.mjs install codex` com a CLI correta. O instalador salva a primeira cópia de arquivos alterados em `.oliver.bak`. Perfis desmarcados idênticos aos gerados são arquivados com sufixo `.disabled`. Desmarcar uma integração preserva os programas e dados já instalados.
+Depois de mudar integrações ou vínculos fixos, repita `node oliver.mjs install codex` com a CLI correta. O instalador salva a primeira cópia de arquivos alterados em `.oliver.bak`. Ao atualizar uma instalação antiga, o Oliver restaura os especialistas que faltavam e remove a configuração `agents`. Desmarcar uma integração preserva os programas e dados já instalados.
 
 ## Modelos e custos
 

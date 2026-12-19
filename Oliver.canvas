@@ -17,7 +17,7 @@
       "y": 200,
       "width": 380,
       "height": 240,
-      "text": "### 1  ·  Escolha a equipe\nExecute `node oliver.mjs` e escolha sua CLI. Oliver e Planner vêm juntos. Você decide quais outros agentes e integrações ativar.\n\nA escolha vale para seus projetos nessa CLI."
+      "text": "### 1  ·  Escolha a CLI\nExecute `node oliver.mjs` e escolha sua CLI. O Oliver instala todos os especialistas automaticamente. Você escolhe as integrações.\n\nA escolha vale para seus projetos nessa CLI."
     },
     {
       "id": "plan",
@@ -74,7 +74,7 @@
       "width": 620,
       "height": 195,
       "color": "5",
-      "text": "### Onde ajustar\nEm `~/.oliver/<cli>/config.json`, escolha agentes, integrações, permissões e Git. Em `~/.oliver/models.json`, defina níveis e vínculos por ID.\n\nO diagnóstico verifica os perfis e as regras da CLI."
+      "text": "### Onde ajustar\nEm `~/.oliver/<cli>/config.json`, ajuste integrações, permissões e Git. Em `~/.oliver/models.json`, defina níveis e vínculos por ID.\n\nO diagnóstico verifica os perfis e as regras da CLI."
     },
     {
       "id": "resume",

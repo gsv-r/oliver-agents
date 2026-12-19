@@ -1,10 +1,6 @@
-import { roles } from "./agents";
 import { preferences } from "./preferences";
 
 const labels: Record<string, string> = {
-  planner: "Planejamento", architect: "Arquitetura", developer: "Desenvolvimento",
-  breaker: "Reprodução de falhas", tester: "Testes", reviewer: "Revisão",
-  performance: "Desempenho", privacy: "Privacidade", security: "Segurança", documentor: "Documentação",
   ponytail: "Ponytail para simplificar o código", playwright: "Playwright para testar páginas",
   context7: "Context7 para consultar documentação",
 };
@@ -38,9 +34,6 @@ export async function wizard(home: string, ask: Ask) {
   if (target === "0") return;
   const cli = (["codex","opencode","claude"] as const)[Number(target)-1];
   const prefs = preferences(cli, home);
-  const optional = Object.keys(roles).filter(r => r !== "oliver" && r !== "planner");
-  const selected = await select(ask, "Especialistas adicionais (Oliver e Planner já incluídos)", optional, prefs.agents);
-  prefs.agents = ["planner", ...selected];
   const items = ["ponytail", "playwright", "context7"] as const;
   const extras = await select(ask, "Integrações opcionais (Playwright baixa o Chromium)", [...items], items.filter(k => prefs[k]));
   for (const key of items) prefs[key] = extras.includes(key);
@@ -50,8 +43,8 @@ export async function wizard(home: string, ask: Ask) {
   prefs.permissions = await yes(ask, "Pedir confirmação também para ações de rotina?", prefs.permissions === "ask") ? "ask" : "routine";
   if (prefs.git !== "off") prefs.git = await yes(ask, "Pedir confirmação antes de cada commit local?", prefs.git === "ask") ? "ask" : "local";
   const summary = "Instalar em " + cli + " para todos os projetos deste usuário?\n" +
-    "O Oliver será o agente padrão e configurará perfis, verificações e skills.\n" +
-    "Especialistas: " + prefs.agents.map(name => labels[name]).join(", ") + ". Extras: " + (extras.join(", ") || "nenhum") + ".\n" +
+    "O Oliver será o agente padrão e instalará todos os especialistas.\n" +
+    "Integrações opcionais: " + (extras.join(", ") || "nenhum") + ".\n" +
     "Baixar requisitos e aplicar essas escolhas?";
   if (!await yes(ask, summary, true)) return;
   const login = prefs.context7 && cli !== "claude" && await yes(ask, "Iniciar o acesso ao Context7 com sua conta nesta CLI?");

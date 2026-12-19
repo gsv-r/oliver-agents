@@ -3,21 +3,22 @@ import { join } from "node:path";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { agents } from "../src/setup";
+import { preferences } from "../src/preferences";
 import { write } from "../src/files";
 
-test("profiles honor the chosen specialists and reject unsafe skill names", () => {
+test("legacy selections no longer limit profiles and other preferences remain validated", () => {
   const home = mkdtempSync(join(tmpdir(), "oliver prefs "));
   try {
     const file = join(home, ".oliver", "codex", "config.json");
     write(file, JSON.stringify({agents:["planner","tester"], frontendSkill:"product-design"}));
     const profiles = agents("codex", home);
-    expect(profiles.size).toBe(3);
-    expect([...profiles.values()].join(" ")).not.toContain("oliver-architect");
+    expect(profiles.size).toBe(11);
+    expect([...profiles.values()].join(" ")).toContain("oliver-architect");
     expect(agents("claude", home).size).toBe(11);
-    for (const bad of [{agents:[]}, {agents:["planner","__proto__"]}, {git:"push"},
+    for (const bad of [{unknown:true}, {git:"push"},
       {context7:1}, {frontendSkill:"../bad"}, {permissions:"never"}]) {
       write(file, JSON.stringify(bad));
-      expect(() => agents("codex", home)).toThrow();
+      expect(() => preferences("codex", home)).toThrow();
     }
   } finally {
     rmSync(home, {recursive:true, force:true});

@@ -5,7 +5,7 @@ import { join } from "node:path";
 import { paths, write, type Run } from "../src/files.ts";
 import * as api from "../src/requirements.ts";
 
-const prefs = { agents: [], ponytail: true, playwright: true, frontendSkill: "design-kit",
+const options = { ponytail: true, playwright: true, frontendSkill: "design-kit",
   context7: false, permissions: "routine", git: "local", remote: "ask" } as const;
 let home: string;
 afterEach(() => rmSync(home, { recursive: true, force: true }));
@@ -19,7 +19,6 @@ test("discover local Graphify and provision only requested extras", () => {
     calls.push([cmd, ...args]);
     return cmd === local || cmd === "npm";
   };
-  const options = { ...prefs, agents: [] };
   const missing = api.requirements("codex", home, run, options);
   expect(missing).not.toContain("graphifyy executable");
   expect(missing).not.toContain("context7 MCP");

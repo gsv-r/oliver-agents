@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { install, doctor } from "../src/setup.ts";
 import * as requirements from "../src/requirements";
-import { preferences } from "../src/preferences";
+import { configFile, preferences } from "../src/preferences";
 import { paths } from "../src/files";
 import { parse } from "smol-toml";
 import { pathToFileURL } from "node:url";
@@ -356,19 +356,24 @@ Review the project requirements and record evidence for each completed check.
       }
     });
 
-    test("reselection retires managed profiles only after successful provisioning", () => {
-      const { bundle, check } = fixture();
-      const prefs = preferences(cli, home);
-      prefs.agents = ["planner"];
+    test("reinstall restores the entire team from a partial legacy profile", () => {
+      const { bundle, check, setup } = fixture();
+      const file = configFile(cli, home);
+      const legacy = JSON.stringify({ agents: ["planner"], git: "ask" });
+      writeFileSync(file, legacy);
       const folder = join(paths(cli, home).root, "agents");
-      const files = () => readdirSync(folder).filter(f => /\.(md|toml)$/.test(f));
-      install(cli, home, bundle, () => false, prefs);
-      expect(files().length).toBe(11);
+      const profiles = () => readdirSync(folder).filter(f => /\.(md|toml)$/.test(f));
+      expect(profiles()).toHaveLength(11);
+      const tester = profiles().find(f => f.startsWith("oliver-tester."))!;
+      unlinkSync(join(folder, tester));
+      expect(check().join(" ")).toContain("oliver-tester");
+      install(cli, home, bundle, () => false);
+      expect(read(file)).toBe(legacy);
+      setup();
+      expect(profiles()).toHaveLength(11);
       expect(check()).toEqual([]);
-      install(cli, home, bundle, run, prefs);
-      expect(files().length).toBe(2);
-      expect(check()).toEqual([]);
-      expect(preferences(cli, home).agents).toEqual(["planner"]);
+      expect(JSON.parse(read(file))).not.toHaveProperty("agents");
+      expect(preferences(cli, home).git).toBe("ask");
     });
 
     test("reinstall preserves user preferences and produces stable files", () => {

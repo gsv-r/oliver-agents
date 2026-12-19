@@ -11,35 +11,35 @@ function answers(...lines: string[]) {
 }
 
 test("guided install retries invalid answers and configures a single CLI", async () => {
-  const choice = await answers("4", "2", "x", "1,3", "1,2", "my-ui", "s", "n", "s");
+  const choice = await answers("4", "2", "x", "1,2", "my-ui", "s", "n", "s");
   expect(choice?.cli).toBe("opencode");
-  expect(choice?.prefs).toMatchObject({agents:["planner","architect","breaker"], context7:false,
+  expect(choice?.prefs).toMatchObject({context7:false,
     ponytail:true, playwright:true, frontendSkill:"my-ui", permissions:"ask", git:"local"});
   expect(choice?.login).toBeFalse();
 });
 
 test("Enter keeps defaults and login requires a separate affirmative answer", async () => {
   for (const [n, cli] of (["codex","opencode","claude"] as const).entries()) {
-    const choice = await answers(String(n+1), "", "", "", "", "", "s", "");
+    const choice = await answers(String(n+1), "", "", "", "", "s", "");
     expect(choice?.cli).toBe(cli);
-    expect(choice?.prefs.agents.length).toBe(10);
+    expect(choice?.prefs).not.toHaveProperty("agents");
     expect(choice?.login).toBeFalse();
   }
 });
 
-test("specialists are described in Portuguese and the menu explains optional tools", async () => {
+test("the menu goes straight from CLI to integrations and includes every specialist", async () => {
   const prompts: string[] = [];
-  const lines = ["1", "", "", "", "", "", "s", "s"];
+  const lines = ["1", "", "", "", "", "s", "s"];
   const result = await wizard(join(tmpdir(), "oliver-absent-home"), async text => {
     prompts.push(text);
     return lines.shift()!;
   });
+  expect(prompts[1]).toContain("Integrações opcionais");
+  expect(prompts.join(" ")).toContain("todos os especialistas");
   expect(result?.login).toBeTrue();
-  expect(prompts[1]).toContain("Desenvolvimento");
-  expect(prompts[2]).toContain("documentação");
 });
 
 test("cancelling before provisioning returns no selection", async () => {
   expect(await answers("0")).toBeUndefined();
-  expect(await answers("3", "", "", "", "", "", "n")).toBeUndefined();
+  expect(await answers("3", "", "", "", "", "n")).toBeUndefined();
 });
