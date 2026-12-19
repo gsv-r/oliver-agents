@@ -20,6 +20,11 @@ for (const cli of ["codex", "claude", "opencode"] as const) {
     expect(main.indexOf(command)).toBeLessThan(main.indexOf("oliver-planner"));
     expect(main).toContain(".oliver/progress.md");
     expect(main).toContain("OLIVER_EXHAUSTED");
+    for (const rule of ["regression test", "Playwright", "ponytail", "task_id", "approve " + cli,
+      "tokens", "Remote=never", "Git=off", "Permissions=ask", "explicit authorization"]) {
+      expect(main).toContain(rule);
+    }
+    expect(main).not.toContain("Never use free");
     expect(main).toContain(command + " --quota");
     expect(main).toContain(command + " --resume");
     expect(main).toContain("confirmed quota reset");
