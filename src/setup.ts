@@ -1,9 +1,11 @@
 import { createHash } from "node:crypto";
+import { existsSync, renameSync } from "node:fs";
 import { join } from "node:path";
 import { stringify } from "smol-toml";
 import { instructions, readOnlyRoles, roles } from "./agents";
 import { json, paths, read, update, write, type Cli, type Run } from "./files";
 import { provision, requirements } from "./requirements";
+import { configFile, preferences } from "./preferences";
 import { bindings } from "./inventory";
 
 const start = "<!-- oliver-agents -->";
@@ -14,14 +16,15 @@ function command(runtime: string, cli: Cli) {
   return 'node "' + runtime.replaceAll("\\", "/") + '" doctor ' + cli;
 }
 
-export function agents(cli: Cli, home: string, pins = bindings(cli, home)) {
+export function agents(cli: Cli, home: string, pins = bindings(cli, home), prefs = preferences(cli, home)) {
   const { root, runtime } = paths(cli, home);
   const files = new Map<string, string>();
   for (const [role, description] of Object.entries(roles)) {
     const main = role === "oliver";
+    if (!main && !prefs.agents.includes(role)) continue;
     const name = main ? role : "oliver-" + role;
     const model = pins.get(role);
-    const body = instructions(role, cli, command(runtime, cli), pins);
+    const body = instructions(role, cli, command(runtime, cli), pins, prefs.agents);
     const base = join(root, "agents", name);
     if (cli === "codex") {
       files.set(base + ".toml", stringify({ name, description, ...(model && { model }), developer_instructions: body }));
@@ -39,7 +42,7 @@ export function agents(cli: Cli, home: string, pins = bindings(cli, home)) {
 
 function globalInstructions(runtime: string, home: string) {
   return [start, "For the primary session only. Specialist sessions follow their assigned role.",
-    instructions("oliver", "codex", command(runtime, "codex"), bindings("codex", home)), end].join("\n");
+    instructions("oliver", "codex", command(runtime, "codex"), bindings("codex", home), preferences("codex", home).agents), end].join("\n");
 }
 
 function plugin(runtime: string) {
@@ -157,20 +160,32 @@ function checksum(code: string) {
   return createHash("sha256").update(code).digest("hex") + "\n";
 }
 
-export function install(cli: Cli, home: string, bundle: string, run: Run) {
+export function install(cli: Cli, home: string, bundle: string, run: Run, prefs = preferences(cli, home)) {
   const runtime = paths(cli, home).runtime;
   const code = read(bundle);
   if (!code.trim()) throw new Error("Missing Oliver bundle");
-  const profiles = agents(cli, home);
+  const pins = bindings(cli, home);
+  const profiles = agents(cli, home, pins, prefs);
+  const all = agents(cli, home, pins, { ...prefs, agents: Object.keys(roles) });
   validateTarget(cli, home);
-  provision(cli, home, run);
+  provision(cli, home, run, prefs);
   // Do not replace the user's default agent with a broken installation.
-  if (requirements(cli, home, run).length) return;
+  const missing = requirements(cli, home, run, prefs);
+  if (missing.length) return missing;
   validateTarget(cli, home);
+  // Only retire unchanged Oliver profiles. Leave edited and third-party files alone.
+  for (const [file, content] of all) {
+    if (profiles.has(file) || read(file) !== content) continue;
+    let archive = file + ".disabled";
+    for (let i = 1; existsSync(archive); i++) archive = file + ".disabled." + i;
+    renameSync(file, archive);
+  }
+  write(configFile(cli, home), JSON.stringify(prefs, null, 2) + "\n");
   write(runtime, code);
   write(runtime + ".sha256", checksum(code));
   for (const [file, content] of profiles) write(file, content);
   configure(cli, home);
+  return [];
 }
 
 export function doctor(cli: Cli, home: string, run: Run, bundle?: string): string[] {

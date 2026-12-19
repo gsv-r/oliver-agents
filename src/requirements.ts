@@ -3,6 +3,7 @@ import { existsSync, readdirSync } from "node:fs";
 import { join } from "node:path";
 import { parse } from "smol-toml";
 import { backup, json, paths, read, update, type Cli, type Run } from "./files.ts";
+import { preferences, type Preferences } from "./preferences.ts";
 
 const superpowersCore = ["using-superpowers", "writing-plans", "test-driven-development"];
 const sources: Record<string, string> = {
@@ -50,12 +51,18 @@ function superpowersPlugin(cli: Cli, home: string) {
   return false;
 }
 
-function missingSkills(cli: Cli, home: string) {
+function missingSkills(cli: Cli, home: string, prefs: Preferences) {
   const dirs = [join(paths(cli, home).root, "skills")];
   if (cli !== "claude") dirs.push(join(home, ".agents/skills"));
   if (cli === "opencode") dirs.push(join(home, ".claude/skills"));
   const has = (name: string) => dirs.some(dir => validSkill(dir, name));
-  return Object.keys(sources).filter(name => name === "superpowers"
+  const names = new Set(Object.keys(sources));
+  if (prefs.ponytail) names.add("ponytail");
+  if (prefs.frontendSkill) {
+    if (!/^[a-z0-9][a-z0-9-]{0,63}$/.test(prefs.frontendSkill)) throw new Error("Invalid frontend skill name");
+    names.add(prefs.frontendSkill);
+  }
+  return [...names].filter(name => name === "superpowers"
     ? !superpowersCore.every(has) && !superpowersPlugin(cli, home)
     : !has(name));
 }
@@ -80,10 +87,20 @@ function context7(cli: Cli, home: string) {
 
 // Interactive diagnostics only. Prompt hooks must stay local and never launch a second CLI.
 export function context7Status(cli: Cli, home: string, list = () =>
-  execFileSync("codex", ["mcp", "list", "--json"], {
+  execFileSync(cli, cli === "opencode" ? ["mcp", "list"] : ["mcp", "list", "--json"], {
     cwd: home, encoding: "utf8", timeout: 10_000, windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
   })) {
   const fallback = "Context7 authentication unverified. Confirm access in the host.";
+  if (cli === "opencode") {
+    const url = json(paths(cli, home).config).mcp?.servers?.context7?.url;
+    if (!/^https:\/\/mcp\.context7\.com\/mcp\/oauth\/?$/.test(url)) return fallback;
+    try {
+      if (/^[^\w\r\n]*context7\s+connected\b/im.test(list())) return "OpenCode reports Context7 connected.";
+    } catch {
+      // Keep host diagnostics private.
+    }
+    return fallback;
+  }
   if (cli !== "codex") return fallback;
   const servers = codexConfig(paths(cli, home).config).mcp_servers as Record<string, { url?: string }> | undefined;
   const url = servers?.context7?.url;
@@ -101,27 +118,64 @@ export function context7Status(cli: Cli, home: string, list = () =>
   return fallback;
 }
 
-export function requirements(cli: Cli, home: string, run: Run): string[] {
-  const missing = missingSkills(cli, home);
-  if (!run("graphify", ["--version"])) missing.push("graphifyy executable");
-  if (!context7(cli, home)) missing.push("context7 MCP");
+export function loginContext7(cli: Cli, home: string, run: Run, status = context7Status(cli, home)) {
+  if (status === "Codex reports Context7 OAuth credentials." || status === "OpenCode reports Context7 connected.") return status;
+  if (cli === "claude") return "Open /mcp in Claude Code and authenticate Context7 if disconnected.";
+  const args = ["mcp", cli === "codex" ? "login" : "auth", "context7"];
+  return run(cli, args) ? "Context7 login command completed. Verify access in the host."
+    : "Context7 login incomplete. Run " + [cli, ...args].join(" ") + ".";
+}
+
+export function graphifyCommand(home: string, run: Run) {
+  if (run("graphify", ["--version"])) return "graphify";
+  const local = join(home, ".local/oliver-graphify", process.platform === "win32" ? "Scripts/graphify.exe" : "bin/graphify");
+  if (existsSync(local) && run(local, ["--version"])) return local;
+}
+
+const browserRoot = (home: string) => join(home, ".local/oliver-playwright");
+const browserCli = (home: string) => join(browserRoot(home), "node_modules/@playwright/test/cli.js");
+
+export function playwrightCommand(home: string) {
+  return 'node "' + browserCli(home) + '"';
+}
+
+function browserReady(home: string, run: Run) {
+  return run("node", [browserCli(home), "--version"]) &&
+    run("node", ["-e", "require('node:fs').accessSync(require(process.argv[1]).chromium.executablePath())",
+      join(browserRoot(home), "node_modules/@playwright/test")]);
+}
+
+export function requirements(cli: Cli, home: string, run: Run, prefs = preferences(cli, home)): string[] {
+  const missing = missingSkills(cli, home, prefs);
+  if (!graphifyCommand(home, run)) missing.push("graphifyy executable");
+  if (prefs.context7 && !context7(cli, home)) missing.push("context7 MCP");
+  if (prefs.playwright && !browserReady(home, run)) missing.push("Playwright + Chromium");
   return missing;
 }
 
-export function provision(cli: Cli, home: string, run: Run) {
+export function provision(cli: Cli, home: string, run: Run, prefs = preferences(cli, home)) {
   if (cli === "codex") codexConfig(paths(cli, home).config);
   const target = cli === "claude" ? "claude-code" : cli;
-  for (const name of missingSkills(cli, home)) {
+  for (const name of missingSkills(cli, home, prefs)) {
+    const source = name === "ponytail" && prefs.ponytail ? "dietrichgebert/ponytail"
+      : Object.hasOwn(sources, name) ? sources[name] : undefined;
+    if (!source) continue;
     const skill = name === "superpowers" ? "*" : name;
-    run("npx", ["-y", "skills", "add", sources[name], "--skill", skill, "-g", "-a", target, "--copy", "-y"]);
+    run("npx", ["-y", "skills", "add", source, "--skill", skill, "-g", "-a", target, "--copy", "-y"]);
   }
-  if (!run("graphify", ["--version"])) {
+  if (!graphifyCommand(home, run)) {
     if (run("uv", ["--version"])) run("uv", ["tool", "install", "graphifyy"]);
     else if (run("pipx", ["--version"])) run("pipx", ["install", "graphifyy"]);
     else run(process.platform === "win32" ? "python" : "python3", ["-m", "pip", "install", "graphifyy"]);
   }
   const { config, root } = paths(cli, home);
-  if (!context7(cli, home)) {
+  if (prefs.playwright && !browserReady(home, run)) {
+    if (run("node", [browserCli(home), "--version"]) ||
+        run("npm", ["install", "--prefix", browserRoot(home), "@playwright/test"])) {
+      run("node", [browserCli(home), "install", "chromium"]);
+    }
+  }
+  if (prefs.context7 && !context7(cli, home)) {
     backup(config);
     backup(join(root, cli === "claude" ? "rules/context7.md" : "AGENTS.md"));
     if (cli !== "opencode" || !/^https:\/\/mcp\.context7\.com\/mcp/.test(json(config).mcp?.context7?.url)) {

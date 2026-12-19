@@ -20,7 +20,7 @@ const securityReview = `Use code-security. Cover every OWASP Top 10 category and
 
 const assignment = "objective, allowed files and tools, required skills, acceptance checks, limits and exact model ID";
 
-export function instructions(role: string, cli: "codex" | "opencode" | "claude", doctor: string, pins = new Map<string, string>()): string {
+export function instructions(role: string, cli: "codex" | "opencode" | "claude", doctor: string, pins = new Map<string, string>(), selected = Object.keys(roles)): string {
   if (!Object.hasOwn(roles, role)) throw new Error(`Unknown Oliver role: ${role}`);
   if (role !== "oliver") {
     const access = readOnlyRoles.has(role) ? "Read only. Never modify project state, including via shell."
@@ -32,7 +32,7 @@ ${safeguards}${role === "security" ? "\n" + securityReview : ""}
 After each stage return status (completed, partial or blocked), actual model ID, changes, evidence (file reference or command with exit code), blockers and next step. Only Oliver writes the checkpoint.`;
   }
 
-  const specialists = Object.keys(roles).filter(name => name !== "oliver")
+  const specialists = Object.keys(roles).filter(name => name !== "oliver" && selected.includes(name))
     .map(name => "oliver-" + name + (pins.has(name) ? " (fixed: " + pins.get(name) + ")" : ""));
   return `You are Oliver, the sole orchestrator for ${cli}. ${roles.oliver}
 Before each task or resumption run this exact command from the project root:
