@@ -8,6 +8,11 @@ const freeOpenCode = /^opencode\/(?:big-pickle|.+-free)$/i;
 const known = new Map<string, Tier>([
   ["gpt-5.4", "strong"],
   ["opus", "strong"],
+  ["fable", "strong"],
+  ["deepseek-reasoner", "strong"],
+  ["deepseek-chat", "medium"],
+  ["mistral-large-latest", "strong"],
+  ["mistral-small-latest", "light"],
   ["claude-opus-4-6", "strong"],
   ["gemini-2.5-pro", "strong"],
   ["gpt-5.4-mini", "medium"],
@@ -31,8 +36,9 @@ function nativeTier(model: Model): Tier | undefined {
     .replace(/\[(?:1m|200k)\]$/, "").replace(/(?:@\d{8}|-v\d+:\d+)$/, "");
   const direct = known.get(name);
   if (direct) return direct;
-  const claude = /^(?:[\w.-]*anthropic\.)?claude-(?:(\d+(?:[.-]\d{1,2})?)-)?(opus|sonnet|haiku)(?:-\d+(?:[.-]\d{1,2})?)?(?:-\d{8})?(?:-latest)?$/.exec(name);
+  const claude = /^(?:[\w.-]*anthropic\.)?claude-(?:(\d+(?:[.-]\d{1,2})?)-)?(opus|sonnet|haiku|fable)(?:-\d+(?:[.-]\d{1,2})?)?(?:-\d{8})?(?:-latest)?$/.exec(name);
   if (claude) return known.get(claude[2]);
+  if (/^gpt-[56](?:\.\d+)?(?:-codex|-pro)?(?:-\d{4}-\d{2}-\d{2})?$/.test(name)) return "strong";
   const gpt = /^gpt-\d+(?:\.\d+)?-(astra|sol|terra|luna|mini|nano)(?:-\d{4}-\d{2}-\d{2})?$/.exec(name);
   if (gpt) return gptTiers.get(gpt[1]);
   const gemini = /^gemini-\d+(?:\.\d+)?-(pro|flash|flash-lite)(?:-preview|-latest|-\d+)?$/.exec(name);
