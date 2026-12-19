@@ -1,88 +1,72 @@
 # Oliver Agents
 
-Oliver coordena dez especialistas no Codex, OpenCode 2 e Claude Code. Ele planeja o trabalho, distribui tarefas por modelo e registra o progresso para retomar uma etapa interrompida. O comando `oliver doctor` verifica os agentes e as integrações obrigatórias antes de começar.
+O Oliver organiza o trabalho na CLI que você já usa. Ele planeja a tarefa, chama os especialistas escolhidos e confere os resultados. Veja um exemplo no [mapa do Oliver](Oliver.canvas). Para abri-lo, copie o arquivo para um cofre do Obsidian.
 
-## Instalação
+## Instale com um comando
 
-O pacote ainda não foi publicado no npm. Para instalar a partir deste repositório, tenha Git, Bun, Node.js 22.20 ou superior com npm e npx, acesso à rede e a CLI escolhida já autenticada. Para instalar o Graphify, tenha uv ou Python com pip.
-
-**A instalação altera o perfil do usuário e vale para todos os projetos da CLI escolhida.** Use `codex`, `opencode` ou `claude` nos dois últimos comandos.
+Na pasta do instalador `oliver.mjs`, execute no PowerShell ou CMD
 
 ```sh
-git clone https://github.com/gsv-r/oliver-agents.git
-cd oliver-agents
-bun install --frozen-lockfile
-npm pack
-bun add -g ./oliver-agents-0.1.0.tgz
-oliver install codex
-oliver doctor codex
+node oliver.mjs
 ```
 
-Para instalar com npm, substitua a linha `bun add -g` por `npm install -g ./oliver-agents-0.1.0.tgz`. Para configurar outra CLI, repita apenas a instalação do perfil e o diagnóstico.
+Escolha **Codex**, **OpenCode 2** ou **Claude Code**. Pressione Enter para manter as opções sugeridas ou digite os números separados por vírgulas. Revise o resumo e confirme. O Oliver vira o agente padrão para os projetos desse usuário na CLI escolhida. Abra uma nova sessão na CLI e descreva sua tarefa.
 
-### Instalação em um comando com o pacote pronto
+Tenha Node.js 22.20 ou superior com npm e npx, acesso à rede e a CLI autenticada. O instalador usa Graphify. Se ele ainda não estiver disponível, tenha uv, pipx ou Python com pip. O download de skills pode exigir Git. Para usar o arquivo deste repositório depois do build, execute `node dist/oliver.mjs`.
 
-Se você já tem o arquivo `.tgz`, execute na pasta dele o comando abaixo. Ele configura o perfil sem adicionar um comando global ao terminal.
+Se recebeu o pacote local, o mesmo menu abre com `npx --yes --package=./oliver-agents-0.2.0.tgz oliver`. A distribuição é local. O comando não precisa de uma publicação do Oliver no npm.
 
-```sh
-npx --yes --package=./oliver-agents-0.1.0.tgz oliver install codex
-```
+### Primeiro acesso
 
-### O que muda no perfil
+- **Codex** — em `/hooks`, revise as três verificações do Oliver. Elas conferem o ambiente, a delegação e o modelo iniciado.
+- **Context7** — se selecionado, o instalador configura a integração. Com sua autorização, tenta abrir o login no Codex ou OpenCode. No Claude Code, abra `/mcp` e escolha Context7 e Authenticate. Confira a conexão na CLI antes de consultar documentação.
+- **Interface** — o Oliver usa `frontend-design` e `web-design-guidelines`. Informe o nome de uma skill adicional já instalada ou deixe o campo vazio. [Ponytail](https://github.com/dietrichgebert/ponytail) ajuda a simplificar o código. [Playwright](https://github.com/microsoft/playwright) instala um executor isolado e o Chromium para testar e depurar páginas. Prefira os testes do próprio projeto quando existirem.
 
-O Oliver instala Planner, Architect, Breaker, Developer, Documentor, Performance, Privacy, Reviewer, Security e Tester. As integrações obrigatórias são Superpowers, Graphify, Context7 MCP, frontend-design, web-design-guidelines, agentic-eval e code-security.
+## Ajustes opcionais
 
-O instalador baixa os requisitos ausentes, copia o executável para `~/.oliver/<cli>/oliver.mjs`, configura os agentes e executa o diagnóstico. Antes de substituir arquivos existentes, o Oliver guarda a primeira versão com o sufixo `.oliver.bak`. Para reparar ausências, repita `install` e verifique novamente com `doctor`. Se a primeira instalação falhar ao baixar requisitos, o Oliver não assume o papel principal.
+A pasta `~` é a sua pasta de usuário. Edite `~/.oliver/<cli>/config.json`, substituindo `<cli>` por `codex`, `opencode` ou `claude`. Para mudar as escolhas, também pode repetir o menu.
 
-O `doctor` confere a cópia instalada com o SHA-256 salvo em `oliver.mjs.sha256`. Quando executado a partir do pacote, também compara o conteúdo com o executável do pacote. Se aparecer `Oliver runtime`, repita a instalação da CLI afetada a partir de uma cópia confiável do pacote. Isso também vale para instalações antigas sem o arquivo de verificação.
-
-O instalador configura o [OAuth do Context7](https://context7.com/docs/howto/oauth). Conclua a autorização no navegador pela CLI escolhida.
-
-| CLI | Como confirmar o acesso |
+| Campo | Como funciona |
 | --- | --- |
-| [Codex](https://context7.com/guides/codex-mcp-setup) | Se aparecer `Context7 login required`, execute `codex mcp login context7` e depois `oliver doctor codex`. Se aparecer `unverified`, confira `codex mcp list`. |
-| [OpenCode 2](https://opencode.ai/docs/mcp-servers/) | Abra `/mcps`, selecione `context7` e autentique. No OpenCode 2.6.1, a lista pode aparecer vazia durante a inicialização. Confira novamente na mesma sessão. |
-| [Claude Code](https://context7.com/docs/howto/oauth) | Abra `/mcp`, selecione `context7` e escolha `Authenticate`. |
+| `agents` | Lista de especialistas. Mantenha `planner`. O Oliver sempre coordena. |
+| `context7`, `ponytail`, `playwright` | Use `true` para ativar ou `false` para dispensar a integração. |
+| `frontendSkill` | Nome de uma skill de interface já instalada. Use `""` para remover a seleção. |
+| `permissions` | `routine` permite ações rotineiras no escopo. `ask` pede confirmação também nessas ações. |
+| `git` | `local` orienta commits pequenos após os testes. `ask` pede autorização por commit. `off` desativa commits. |
+| `remote` | `ask` exige autorização explícita para o destino e as alterações. `never` proíbe escritas remotas. |
 
-Na instalação e no diagnóstico manual, o Oliver consulta o estado do OAuth informado pelo Codex. O bloqueio automático a cada tarefa verifica a configuração local. Antes de consultar documentação, confirme que o servidor MCP responde na sessão atual.
+As regras de Git, testes e permissões orientam os agentes. A CLI e a organização mantêm seus próprios controles. Autenticação, conexões sensíveis e ações invasivas exigem aprovação. Para cada bug, o especialista deve reproduzir a falha em um teste, corrigir, repetir o teste e a suíte e manter a regressão no projeto.
 
-O Codex recebe as instruções globais em `AGENTS.md` ou `AGENTS.override.md`. Para atualizar uma instalação anterior, execute `oliver install codex` com o pacote atualizado. Abra uma nova sessão no projeto e revise os três [hooks do Codex](https://developers.openai.com/codex/hooks) em `/hooks`. Autorize os comandos do Oliver antes de enviar a primeira tarefa.
+Depois de mudar agentes, integrações ou vínculos fixos, repita `node oliver.mjs install codex` com a CLI correta. O instalador salva a primeira cópia de arquivos alterados em `.oliver.bak`. Perfis desmarcados idênticos aos gerados são arquivados com sufixo `.disabled`. Desmarcar uma integração preserva os programas e dados já instalados.
 
-| Evento no Codex | Verificação do Oliver |
-| --- | --- |
-| `UserPromptSubmit` | Executa o diagnóstico e bloqueia a tarefa se faltar algum requisito. |
-| `PreToolUse` | Impede a criação do especialista se a etapa estiver pausada ou a chamada divergir da atribuição. |
-| `SubagentStart` | Confere o modelo informado pelo Codex no início da execução. Se a confirmação falhar, orienta o especialista a parar e avisar Oliver. |
+## Modelos e custos
 
-O [Claude Code](https://code.claude.com/docs/en/hooks) usa `UserPromptSubmit` e `PreToolUse`. O [OpenCode](https://opencode.ai/docs/build/plugins/server) usa um plugin de sessão. O diagnóstico verifica os arquivos no disco. A execução automática depende de a CLI carregar e permitir a integração. Regras locais ou da organização podem ter precedência.
+Use `node oliver.mjs models codex` para listar os IDs detectados ou configurados. O Codex fornece um cache, o OpenCode lista modelos dos provedores e o Claude Code fornece configurações e variáveis de ambiente. Confirme a disponibilidade na conta. Para consultar também o catálogo da [Anthropic](https://platform.claude.com/docs/en/api/models/list) ou da [OpenAI](https://developers.openai.com/api/reference/resources/models/methods/list), use `models claude --provider` ou `models codex --provider`. A consulta pede autorização para enviar a chave de ambiente ao provedor. Os resultados podem incluir modelos incompatíveis com a CLI e ficam fora da seleção automática.
 
-Se o OpenCode 2.6.1 mostrar `UnexpectedStatus: 500` logo ao enviar uma tarefa, rode `oliver doctor opencode`. A CLI pode ocultar o motivo do bloqueio. Se o diagnóstico apontar uma skill ausente, rode `oliver install opencode` e abra uma nova sessão.
-
-## Modelos por especialista
-
-O Oliver consulta o cache do Codex, `opencode models` ou as variáveis de ambiente e configurações do Claude Code. Para fixar um modelo por especialista, inclua `roles` em `~/.oliver/models.json`. Use apenas IDs disponíveis na sua conta. Os exemplos abaixo são independentes.
+Crie ou edite `~/.oliver/models.json`. Use IDs exatos da sua conta. O exemplo mostra o formato.
 
 ```json
 {
-  "codex": [{"id":"gpt-6.3-astra","roles":["planner","architect"]}],
-  "claude": [{"id":"claude-opus-4-6","roles":["planner"]}],
-  "opencode": [{"id":"openai/gpt-6.3-astra","roles":["planner"]}]
+  "codex": [{"id": "gpt-6.3-astra", "tier": "strong", "roles": ["planner"]}],
+  "opencode": [{"id": "opencode/big-pickle", "tier": "light", "free": true}],
+  "claude": [{"id": "claude-sonnet-4-6", "tier": "medium"}]
 }
 ```
 
-Use `strong` para planejamento e tarefas complexas, `medium` para trabalho rotineiro e `light` para tarefas simples. A configuração manual pode classificar um modelo desconhecido ou reduzir o nível de um modelo conhecido. O diagnóstico reserva os modelos gratuitos identificados do OpenCode para trabalho simples. Oliver deve pausar se a CLI não permitir fixar e confirmar o modelo.
+O campo `tier` substitui a classificação sugerida. Informe-o para IDs sem classificação. `roles` fixa o modelo de um ou mais especialistas. O Oliver prefere `strong` para planejamento e tarefas pesadas, `medium` para rotina e `light` para ações simples. Ele aceita modelos gratuitos e usa a melhor alternativa disponível quando falta o nível desejado.
 
-Para um modelo desconhecido, informe também `"tier":"strong"`, `"tier":"medium"` ou `"tier":"light"` e marque `"free":true` se for gratuito. Cada especialista pode ter um único vínculo. Para alterá-lo ou removê-lo, edite `roles`, execute novamente `oliver install <cli>` e abra outra sessão. O `doctor` identifica perfis desatualizados. A configuração local não comprova acesso ao provedor.
+**Modelo leve em tarefa pesada** — o Oliver avisa sobre o risco de erros e pede autorização. Isso também vale se um modelo reconhecido como leve receber o nível forte. Revise a etapa e, se concordar, use o comando indicado pelo Oliver na raiz do projeto. Enter recusa. A autorização vale para o projeto e o registro exato da etapa. Mudanças exigem nova confirmação.
 
-Antes de iniciar cada especialista, Oliver registra o agente e o modelo no projeto. O controle compara a chamada com a etapa ativa, o nível exigido e as cotas registradas.
+O Oliver pede aos especialistas que registrem os tokens de entrada e saída informados pela CLI. Para comparar 300 de entrada e 100 de saída com uma execução de 500, use `node oliver.mjs tokens 300 100 500`. O resultado é 400 tokens e variação de −20%. A comparação depende de contagens reais de tarefas equivalentes.
 
-- No [Codex](https://developers.openai.com/codex/subagents), a chamada deve incluir o ID do modelo quando o especialista não tiver vínculo fixo.
-- No [Claude Code](https://code.claude.com/docs/en/sub-agents), o hook recusa a substituição de um vínculo fixo. Sem vínculo, use um alias com ID exato definido em `ANTHROPIC_DEFAULT_<ALIAS>_MODEL`. Se `CLAUDE_CODE_SUBAGENT_MODEL_FORCE=1`, o modelo global indicado em `CLAUDE_CODE_SUBAGENT_MODEL` precisa corresponder à atribuição.
-- No [OpenCode 2](https://opencode.ai/docs/agents/), o plugin verifica o modelo do perfil ou o da sessão quando houver herança. A ferramenta `subagent` só pode especificar o mesmo par `provedor/modelo`.
+<details>
+<summary>Diagnóstico, retomada e desenvolvimento</summary>
 
-As verificações cobrem o início da tarefa. Elas não detectam trocas internas do provedor durante a execução.
+O instalador guarda uma cópia executável em `~/.oliver/<cli>/oliver.mjs`. O diagnóstico `node oliver.mjs doctor codex` verifica o executável, os perfis, os hooks e os requisitos escolhidos. Para reparar, repita a instalação com o arquivo confiável. Os comandos `oliver` abaixo pressupõem uma instalação global. Se estiver usando o arquivo avulso, substitua `oliver` por `node "caminho/oliver.mjs"`.
 
-## Retomada
+O Codex usa `UserPromptSubmit`, `PreToolUse` e `SubagentStart`. O Claude Code usa os dois primeiros e requer vínculos fixos ou aliases com IDs exatos em `ANTHROPIC_DEFAULT_<ALIAS>_MODEL`. O OpenCode verifica o perfil ou o modelo herdado por plugin. A proteção depende de a CLI carregar e autorizar essas integrações.
+
+### Retomada
 
 Na raiz do projeto, `oliver doctor <cli>` lê o cabeçalho de `.oliver/progress.md` e sugere como retomar a etapa registrada. Oliver mantém as notas e as evidências abaixo do cabeçalho. Por exemplo, quando um modelo esgota a cota, o arquivo pode começar assim.
 
@@ -93,6 +77,7 @@ agent = "oliver-developer"
 status = "quota"
 tier = "strong"
 model = "gpt-6.3-astra"
+task_id = "fix-mobile-button-01"
 exhausted = ["gpt-6.3-astra"]
 +++
 ```
@@ -114,7 +99,7 @@ Se faltar um substituto, a etapa fica em `quota`. Oliver reavalia o registro na 
 
 A CLI controla o isolamento entre agentes e a fixação de modelos. O registro depende de Oliver salvar a etapa antes da interrupção. A recomendação automática cobre a etapa do cabeçalho. Oliver confere as tarefas paralelas nas notas.
 
-## Desenvolvimento e distribuição local
+### Desenvolvimento e distribuição local
 
 Os papéis e as instruções ficam em `src/agents.ts`. A classificação e a seleção de modelos ficam em `src/routing.ts`. Após instalar as dependências, verifique o TypeScript, rode os testes e gere o pacote local.
 
@@ -125,3 +110,5 @@ npm pack
 ```
 
 O comando `npm pack` executa a compilação com Bun. Para testar o executável sem instalação global, use `bun run build` e `node dist/oliver.mjs --help`.
+
+</details>

@@ -1,0 +1,132 @@
+{
+  "nodes": [
+    {
+      "id": "title",
+      "type": "text",
+      "x": 0,
+      "y": 0,
+      "width": 1280,
+      "height": 132,
+      "color": "5",
+      "text": "## Oliver  /  Do pedido à entrega\nVocê conversa no Codex, OpenCode ou Claude Code. O Oliver coordena especialistas dentro dessa mesma ferramenta."
+    },
+    {
+      "id": "install",
+      "type": "text",
+      "x": 0,
+      "y": 200,
+      "width": 380,
+      "height": 240,
+      "text": "### 1  ·  Escolha a equipe\nExecute `node oliver.mjs` e escolha sua CLI. Oliver e Planner vêm juntos. Você decide quais outros agentes e integrações ativar.\n\nA escolha vale para seus projetos nessa CLI."
+    },
+    {
+      "id": "plan",
+      "type": "text",
+      "x": 450,
+      "y": 200,
+      "width": 380,
+      "height": 240,
+      "text": "### 2  ·  Explique o objetivo\n“Corrija o botão que some no celular.”\n\nO diagnóstico verifica a instalação. O Planner divide o trabalho e define como confirmar que o botão voltou a funcionar."
+    },
+    {
+      "id": "route",
+      "type": "text",
+      "x": 900,
+      "y": 200,
+      "width": 380,
+      "height": 240,
+      "color": "3",
+      "text": "### 3  ·  Confira o modelo\nO Oliver usa os modelos disponíveis e os níveis que você configurou.\n\nSe a tarefa for pesada e o modelo for leve, o Oliver explica o risco e aguarda sua autorização."
+    },
+    {
+      "id": "work",
+      "type": "text",
+      "x": 900,
+      "y": 530,
+      "width": 380,
+      "height": 245,
+      "text": "### 4  ·  Reproduza e corrija\nO especialista recebe apenas o contexto necessário. Com Playwright, pode abrir a página na largura de um celular e registrar o erro.\n\nO teste deve falhar antes da correção."
+    },
+    {
+      "id": "test",
+      "type": "text",
+      "x": 450,
+      "y": 530,
+      "width": 380,
+      "height": 245,
+      "text": "### 5  ·  Confirme o resultado\nDepois da correção, o especialista repete o teste e executa a suíte do projeto. O teste fica no código para detectar se o erro voltar.\n\nO Oliver confere as evidências."
+    },
+    {
+      "id": "finish",
+      "type": "text",
+      "x": 0,
+      "y": 530,
+      "width": 380,
+      "height": 245,
+      "color": "4",
+      "text": "### 6  ·  Veja a entrega\nVocê recebe as mudanças, os testes e as pendências. Quando a CLI informa o consumo, o Oliver registra os tokens usados.\n\nPor padrão, os commits são locais. Enviar exige autorização."
+    },
+    {
+      "id": "prefs",
+      "type": "text",
+      "x": 0,
+      "y": 855,
+      "width": 620,
+      "height": 195,
+      "color": "5",
+      "text": "### Onde ajustar\nEm `~/.oliver/<cli>/config.json`, escolha agentes, integrações, permissões e Git. Em `~/.oliver/models.json`, defina níveis e vínculos por ID.\n\nO diagnóstico verifica os perfis e as regras da CLI."
+    },
+    {
+      "id": "resume",
+      "type": "text",
+      "x": 660,
+      "y": 855,
+      "width": 620,
+      "height": 195,
+      "color": "5",
+      "text": "### Se a cota acabar\nO arquivo `.oliver/progress.md` guarda a etapa, o modelo e as evidências. Na retomada, o Oliver confere o que já foi feito e se existe um substituto disponível.\n\nA CLI precisa confirmar o modelo antes de delegar."
+    }
+  ],
+  "edges": [
+    {
+      "id": "install-plan",
+      "fromNode": "install",
+      "toNode": "plan",
+      "fromSide": "right",
+      "toSide": "left",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "plan-route",
+      "fromNode": "plan",
+      "toNode": "route",
+      "fromSide": "right",
+      "toSide": "left",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "route-work",
+      "fromNode": "route",
+      "toNode": "work",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "work-test",
+      "fromNode": "work",
+      "toNode": "test",
+      "fromSide": "left",
+      "toSide": "right",
+      "toEnd": "arrow"
+    },
+    {
+      "id": "test-finish",
+      "fromNode": "test",
+      "toNode": "finish",
+      "fromSide": "left",
+      "toSide": "right",
+      "toEnd": "arrow"
+    }
+  ]
+}
