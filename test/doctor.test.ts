@@ -154,6 +154,7 @@ Review the project requirements and record evidence for each completed check.
       writeFileSync(runtime, `
         import { readFileSync } from "node:fs";
         const event = JSON.parse(readFileSync(0, "utf8"));
+        if (event.tool_input.model.endsWith("luna")) process.exit(3);
         if (event.tool_input.model !== "openai/gpt-6.3-astra") process.exit(1);
       `);
       const api = (await import(pathToFileURL(plugin).href)).default;
@@ -191,6 +192,9 @@ Review the project requirements and record evidence for each completed check.
       expect(await effect("oliver-developer")).toBe("ask");
       profile = { ...model, id: "gpt-6-luna" };
       expect(await effect("oliver-developer")).toBe("deny");
+      const denial = {action:"subagent", resources:["oliver-developer"], effect:"ask", message:""};
+      await evaluate(denial);
+      expect(denial.message).toContain("approve opencode");
       expect(await effect("explore")).toBe("ask");
     });
 

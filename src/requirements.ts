@@ -87,7 +87,10 @@ function context7(cli: Cli, home: string) {
 
 // Interactive diagnostics only. Prompt hooks must stay local and never launch a second CLI.
 export function context7Status(cli: Cli, home: string, list = () =>
-  execFileSync(cli, cli === "opencode" ? ["mcp", "list"] : ["mcp", "list", "--json"], {
+  execFileSync(process.platform === "win32" ? "cmd.exe" : cli, [
+    ...(process.platform === "win32" ? ["/d", "/c", cli] : []),
+    "mcp", "list", ...(cli === "opencode" ? [] : ["--json"]),
+  ], {
     cwd: home, encoding: "utf8", timeout: 10_000, windowsHide: true, stdio: ["ignore", "pipe", "ignore"],
   })) {
   const fallback = "Context7 authentication unverified. Confirm access in the host.";
@@ -120,10 +123,10 @@ export function context7Status(cli: Cli, home: string, list = () =>
 
 export function loginContext7(cli: Cli, home: string, run: Run, status = context7Status(cli, home)) {
   if (status === "Codex reports Context7 OAuth credentials." || status === "OpenCode reports Context7 connected.") return status;
-  if (cli === "claude") return "Open /mcp in Claude Code and authenticate Context7 if disconnected.";
+  if (cli === "claude") return "No Claude Code, abra /mcp, escolha Context7 e selecione Authenticate para conectar.";
   const args = ["mcp", cli === "codex" ? "login" : "auth", "context7"];
-  return run(cli, args) ? "Context7 login command completed. Verify access in the host."
-    : "Context7 login incomplete. Run " + [cli, ...args].join(" ") + ".";
+  return run(cli, args) ? "Comando de acesso concluído. Confira a conexão do Context7 na CLI."
+    : "Acesso ao Context7 pendente. Execute " + [cli, ...args].join(" ") + ".";
 }
 
 export function graphifyCommand(home: string, run: Run) {
@@ -171,7 +174,7 @@ export function provision(cli: Cli, home: string, run: Run, prefs = preferences(
   const { config, root } = paths(cli, home);
   if (prefs.playwright && !browserReady(home, run)) {
     if (run("node", [browserCli(home), "--version"]) ||
-        run("npm", ["install", "--prefix", browserRoot(home), "@playwright/test"])) {
+        run("npm", ["install", "--prefix", ".local/oliver-playwright", "@playwright/test"])) {
       run("node", [browserCli(home), "install", "chromium"]);
     }
   }

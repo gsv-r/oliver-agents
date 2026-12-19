@@ -79,9 +79,11 @@ export default Plugin.define({
           execFileSync("node", [${JSON.stringify(runtime)}, "doctor", "opencode", "--delegate"], {
             input: JSON.stringify({ cwd: ctx.location.directory, tool_input }), windowsHide: true
           });
-        } catch {
+        } catch (error) {
           event.effect = "deny";
-          event.message = "Verify the Oliver specialist model and active assignment in .oliver/progress.md.";
+          event.message = error?.status === 3
+            ? ${JSON.stringify("Modelo light pode errar mais nesta tarefa pesada. Só prosseguirei com sua autorização. Confirme com " + command(runtime, "opencode").replace(/ doctor opencode$/, " approve opencode"))}
+            : "Verify the Oliver specialist model and active assignment in .oliver/progress.md.";
           return;
         }
       }
