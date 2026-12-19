@@ -13,11 +13,11 @@ type Recovery = {
   excluded: string[];
 };
 
-type Assignment = { agent?: string; pins?: ReadonlyMap<string, string> };
+type Assignment = { home?: string; agent?: string; pins?: ReadonlyMap<string, string> };
 
 const maxBytes = 64 * 1024;
 
-function checkpoint(root: string) {
+export function checkpoint(root: string) {
   const dir = join(root, ".oliver");
   const file = join(dir, "progress.md");
   const folder = lstatSync(dir, { throwIfNoEntry: false });
@@ -39,7 +39,7 @@ function checkpoint(root: string) {
     suffix: header[4] + text.slice(header[0].length) };
 }
 
-function decide(state: TomlTable, cli: Cli, models: Model[], excluded: string[], { agent, pins }: Assignment): Recovery {
+export function decide(state: TomlTable, cli: Cli, models: Model[], excluded: string[], { agent, pins, home }: Assignment): Recovery {
   const none = { action: "none", excluded } as const;
   const review = { action: "review", excluded } as const;
   const { status, tier, model, exhausted = [] } = state;
@@ -61,7 +61,7 @@ function decide(state: TomlTable, cli: Cli, models: Model[], excluded: string[],
   const replace = unavailable.has(model);
   if (status === "paused" || (fixed && replace)) return { action: "pause", excluded: blocked };
   const eligible = models.filter(candidate => (replace || candidate.id === model)
-    && (cli !== "claude" || !state.agent || claudeAllows(candidate.id, !!fixed)));
+    && (cli !== "claude" || !state.agent || claudeAllows(candidate.id, !!fixed, home)));
   const pick = route(eligible, tier, blocked);
   return pick ? { action: replace ? "reassign" : "resume", model: pick.id, excluded: blocked }
     : { action: "pause", excluded: blocked };

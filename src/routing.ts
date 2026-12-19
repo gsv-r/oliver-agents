@@ -6,12 +6,6 @@ export type Model = { id: string; tier?: Tier; free?: boolean };
 const freeSuffix = /[-:]free$/i;
 const freeOpenCode = /^opencode\/(?:big-pickle|.+-free)$/i;
 const known = new Map<string, Tier>([
-  ["gpt-6.3-astra", "strong"],
-  ["gpt-6.2-astra", "strong"],
-  ["gpt-6.2-sol", "medium"],
-  ["gpt-6.1-sol", "medium"],
-  ["gpt-6-luna", "light"],
-  ["gpt-5.6-luna", "light"],
   ["gpt-5.4", "strong"],
   ["opus", "strong"],
   ["claude-opus-4-6", "strong"],
@@ -27,13 +21,31 @@ const known = new Map<string, Tier>([
   ["gemini-2.5-flash-lite", "light"],
 ]);
 
+const gptTiers = new Map<string, Tier>([
+  ["astra", "strong"], ["sol", "medium"], ["terra", "medium"],
+  ["luna", "light"], ["mini", "medium"], ["nano", "light"],
+]);
+
+function nativeTier(model: Model): Tier | undefined {
+  const name = model.id.split("/").pop()!.toLowerCase().replace(freeSuffix, "")
+    .replace(/\[(?:1m|200k)\]$/, "").replace(/(?:@\d{8}|-v\d+:\d+)$/, "");
+  const direct = known.get(name);
+  if (direct) return direct;
+  const claude = /^(?:[\w.-]*anthropic\.)?claude-(?:(\d+(?:[.-]\d{1,2})?)-)?(opus|sonnet|haiku)(?:-\d+(?:[.-]\d{1,2})?)?(?:-\d{8})?(?:-latest)?$/.exec(name);
+  if (claude) return known.get(claude[2]);
+  const gpt = /^gpt-\d+(?:\.\d+)?-(astra|sol|terra|luna|mini|nano)(?:-\d{4}-\d{2}-\d{2})?$/.exec(name);
+  if (gpt) return gptTiers.get(gpt[1]);
+  const gemini = /^gemini-\d+(?:\.\d+)?-(pro|flash|flash-lite)(?:-preview|-latest|-\d+)?$/.exec(name);
+  if (gemini) return gemini[1] === "pro" ? "strong" : gemini[1] === "flash" ? "medium" : "light";
+  if (freeOpenCode.test(model.id) || freeSuffix.test(model.id) || (model.free && !model.tier)) return "light";
+}
+
 export function classify(model: Model): Tier | undefined {
-  if (freeOpenCode.test(model.id)) return "light";
-  const name = model.id.split("/").pop()!.toLowerCase().replace(freeSuffix, "");
-  const family = /^claude-(opus|sonnet|haiku)-\d+(?:-\d{1,2})?(?:-\d{8})?$/.exec(name);
-  const capability = known.get(family?.[1] ?? name);
-  if (!capability) return model.tier;
-  return model.tier && rank[model.tier] < rank[capability] ? model.tier : capability;
+  return model.tier ?? nativeTier(model);
+}
+
+export function needsApproval(model: Model, tier: Tier) {
+  return tier === "strong" && (classify(model) === "light" || nativeTier(model) === "light");
 }
 
 export function route(models: Model[], complexity: Tier, exhausted: string[] = []): Model | undefined {
@@ -43,12 +55,13 @@ export function route(models: Model[], complexity: Tier, exhausted: string[] = [
   for (const model of models) {
     if (!model.id.trim() || unavailable.has(model.id)) continue;
     const tier = classify(model);
-    if (!tier || rank[tier] < rank[complexity]) continue;
+    if (!tier) continue;
     const free = model.free || freeSuffix.test(model.id) || freeOpenCode.test(model.id);
-    if (complexity === "strong" && free) continue;
-
-    // For simple tasks, all capable free models precede paid ones.
-    const score = complexity === "light" && free ? rank[tier] - 3 : rank[tier];
+    // Prefer the requested tier, then higher capability, then the closest fallback.
+    const delta = rank[tier] - rank[complexity];
+    const fit = delta >= 0 ? delta : 2 - delta;
+    const score = complexity === "light" ? fit - (free ? 3 : 0)
+      : (needsApproval(model, complexity) ? 10 : 0) + fit * 2 + (free ? 1 : 0);
     if (score < bestScore) {
       best = model;
       bestScore = score;

@@ -103,3 +103,30 @@ test("OpenCode must supply the effective native model even for a fixed profile",
   prepare("opencode");
   expect(check("opencode")).toBeTruthy();
 });
+
+for (const cli of ["codex", "claude", "opencode"] as const) {
+  test(`${cli} requires consent for light complex work and invalidates stale consent`, async () => {
+    prepare(cli);
+    const model = { id: ids[cli], tier: "light" as const, roles: ["developer"] };
+    writeFileSync(join(home, ".oliver/models.json"), JSON.stringify({ [cli]: [model] }));
+    const file = join(cwd, ".oliver/progress.md");
+    const save = (id: string) => writeFileSync(file, [
+      "+++", `cli = "${cli}"`, `agent = "${agent}"`, 'status = "active"', 'tier = "strong"',
+      `model = "${model.id}"`, `task_id = "${id}"`, "approved = true", "+++",
+    ].join("\n"));
+    save("a");
+    const launch = () => check(cli, cli === "claude" ? undefined : model.id);
+    expect(launch()).toContain("oliver approve");
+    const { requestApproval } = await import("../src/approval");
+    const ask = () => requestApproval(cwd, cli, home, [model], []);
+    const stale = ask();
+    save("b");
+    expect(stale.confirm).toThrow();
+    expect(launch()).toBeTruthy();
+    ask().confirm();
+    expect(launch()).toBeUndefined();
+    save("c");
+    expect(launch()).toBeTruthy();
+    expect(() => requestApproval(cwd, cli, home, [model], [model.id])).toThrow();
+  });
+}

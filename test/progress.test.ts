@@ -33,19 +33,19 @@ test("resume keeps an available assignment even if another capable model is list
   expect(readFileSync(file, "utf8")).toBe(original);
 });
 
-test("a new session remembers exhausted IDs and never falls back to light or free for strong work", () => {
+test("a new session remembers exhausted IDs and prefers free strong over light for strong work", () => {
   save("quota");
   expect(recovery(root, "codex", models)).toEqual({
     action: "reassign", model: backup.id, excluded: [first.id]
   });
-  expect(recovery(root, "codex", models, [backup.id]).action).toBe("pause");
+  expect(recovery(root, "codex", models, [backup.id]).model).toBe(models[3].id);
   save("quota", [backup.id]);
-  expect(recovery(root, "codex", models).action).toBe("pause");
+  expect(recovery(root, "codex", models).model).toBe(models[3].id);
 });
 
 test("a confirmed quota reset restores the assignment without mutating the saved state", () => {
   save("quota", [backup.id]);
-  expect(recovery(root, "codex", models).action).toBe("pause");
+  expect(recovery(root, "codex", models).model).toBe(models[3].id);
   save("active", [backup.id]);
   expect(recovery(root, "codex", models)).toEqual({
     action: "resume", model: first.id, excluded: [backup.id]
@@ -146,7 +146,7 @@ test("quota transitions preserve notes, survive restarts and stop at the last ca
   expect(recovery(root, "codex", models)).toEqual({ action: "resume", model: backup.id, excluded: [first.id] });
   expect(() => updateQuota(root, "codex", models, [], failed)).toThrow();
   updateQuota(root, "codex", models, [], { agent, current: backup.id });
-  expect(recovery(root, "codex", models)).toEqual({ action: "pause", excluded: [first.id, backup.id] });
+  expect(recovery(root, "codex", models)).toEqual({ action: "reassign", model: models[3].id, excluded: [first.id, backup.id] });
   updateQuota(root, "codex", models, [], { agent, current: backup.id, confirmed: first.id });
   expect(recovery(root, "codex", models)).toEqual({ action: "resume", model: first.id, excluded: [backup.id] });
   const final = readFileSync(file, "utf8");
@@ -162,7 +162,7 @@ test("quota writes reject unsafe candidates, manual pauses and stale assignments
     expect(readFileSync(file, "utf8")).toBe(before);
   }
   const waiting = assigned("quota");
-  for (const confirmed of ["gpt-6-luna", "gpt-6.3-astra:free", "unknown"]) {
+  for (const confirmed of ["unknown"]) {
     expect(() => updateQuota(root, "codex", models, [], { ...change, confirmed })).toThrow();
   }
   expect(() => updateQuota(root, "codex", models, [backup.id], change)).toThrow();

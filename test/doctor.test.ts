@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { install, doctor } from "../src/setup.ts";
 import * as requirements from "../src/requirements";
+import { preferences } from "../src/preferences";
 import { paths } from "../src/files";
 import { parse } from "smol-toml";
 import { pathToFileURL } from "node:url";
@@ -340,7 +341,7 @@ Review the project requirements and record evidence for each completed check.
       const original = read(planner);
       const entry = { id: pinned, roles: ["planner"] };
       for (const entries of [
-        [{ ...entry, free: true }], [{ ...entry, tier: "light" }],
+        [{ ...entry, free: "true" }], [{ ...entry, tier: "invalid" }],
         [{ ...entry, id: "inherit" }], [{ ...entry, id: pinned + "\nextra: true" }],
         [{ ...entry, roles: ["unknown"] }], [{ ...entry, roles: ["oliver"] }],
         [entry, entry],
@@ -349,6 +350,21 @@ Review the project requirements and record evidence for each completed check.
         expect(setup).toThrow();
         expect(read(planner)).toBe(original);
       }
+    });
+
+    test("reselection retires managed profiles only after successful provisioning", () => {
+      const { bundle, check } = fixture();
+      const prefs = preferences(cli, home);
+      prefs.agents = ["planner"];
+      const folder = join(paths(cli, home).root, "agents");
+      const files = () => readdirSync(folder).filter(f => /\.(md|toml)$/.test(f));
+      install(cli, home, bundle, () => false, prefs);
+      expect(files().length).toBe(11);
+      expect(check()).toEqual([]);
+      install(cli, home, bundle, run, prefs);
+      expect(files().length).toBe(2);
+      expect(check()).toEqual([]);
+      expect(preferences(cli, home).agents).toEqual(["planner"]);
     });
 
     test("reinstall preserves user preferences and produces stable files", () => {

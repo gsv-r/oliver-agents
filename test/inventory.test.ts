@@ -62,3 +62,32 @@ test("Claude combines settings with environment models and recognizes dated IDs"
     else process.env[key] = previous;
   }
 });
+
+test("Claude includes model variants from settings without collecting unrelated values", () => {
+  fixture(".claude", "settings.json", { availableModels: ["company/large"], env: {
+    ANTHROPIC_MODEL: "custom/current", CLAUDE_CODE_SUBAGENT_MODEL: "custom/agent",
+    ANTHROPIC_DEFAULT_HAIKU_MODEL: "custom/small", OTHER_KEY: "unrelated",
+  } });
+  const ids = inventory("claude", home).map(model => model.id);
+  for (const id of ["company/large", "custom/current", "custom/agent", "custom/small"]) expect(ids).toContain(id);
+  expect(ids).not.toContain("unrelated");
+});
+
+test("unbound manual entries must also be valid and unique", () => {
+  for (const codex of [[{ id: "a" }, { id: "a" }], [{ id: "bad id" }], [{ id: "a", tier: "wrong" }]]) {
+    fixture(".oliver", "models.json", { codex });
+    expect(() => inventory("codex", home)).toThrow();
+  }
+});
+
+test.if(process.platform === "win32")("OpenCode supports the Windows command shim", () => {
+  const previous = process.env.PATH;
+  try {
+    process.env.PATH = home;
+    writeFileSync(join(home, "opencode.cmd"), "@echo off\r\nif \"%*\"==\"models --standalone\" echo vendor/fixture\r\n");
+    expect(inventory("opencode", home)).toEqual([{ id: "vendor/fixture" }]);
+  } finally {
+    if (previous === undefined) delete process.env.PATH;
+    else process.env.PATH = previous;
+  }
+});
