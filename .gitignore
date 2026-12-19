@@ -1,0 +1,31 @@
+# Dependencies and generated files
+node_modules/
+dist/
+*.tgz
+coverage/
+*.tsbuildinfo
+*.log
+.test-*/
+
+# Local agent settings and project state
+.codex/
+.claude/
+.agents/
+.oliver/
+graphify-out/
+*.oliver.bak
+/AGENTS.md
+/PLANO-OLIVER-AGENTS.md
+/AUDITORIA-FINAL.md
+/VALIDACAO-E2E.md
+/test/local-agents.test.ts
+
+# Credentials and machine-specific settings
+.env
+.env.*
+!.env.example
+.npmrc
+*.pem
+*.key
+.DS_Store
+Thumbs.db
